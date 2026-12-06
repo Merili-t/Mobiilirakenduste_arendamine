@@ -1,7 +1,7 @@
-﻿/* Black & white theme.
-   Ionic components use shadow DOM, so outer selectors can't reach their
-   internals. Use Ionic CSS variables (they pierce the shadow boundary)
-   and ::part() for the few things variables don't cover. */
+﻿/* Must-valge teema.
+   Ionicu komponendid kasutavad shadow DOM-i, seega tavalised CSS-selektorid
+   ei ulatu nende sisse. Kasutame Ionicu CSS-muutujaid (need läbivad shadow DOM-i)
+   ja ::part() selektorit kohtades, mida muutujad ei kata. */
 
 :root {
   --ion-background-color: #ffffff;
@@ -21,7 +21,7 @@
   --ion-border-color: #000000;
 }
 
-/* Per-component variables set on the host are inherited inside the shadow root */
+/* Komponendi muutujad pärandatakse shadow DOM-i sisse */
 ion-toolbar {
   --background: #ffffff;
   --color: #000000;
@@ -70,7 +70,7 @@ ion-button[fill='outline'] {
   --color: #000000;
 }
 
-/* ::part() reaches elements Ionic exposes from its shadow DOM */
+/* ::part() muudab elemente, mida Ionic shadow DOM-ist välja jagab */
 ion-button::part(native) {
   text-transform: none;
   letter-spacing: 0.5px;
@@ -84,14 +84,14 @@ ion-textarea {
   --placeholder-opacity: 1;
 }
 
-/* Layout: two-column masonry of grey note cards, floating record pill */
+/* Päis: rakenduse pealkiri */
 ion-title {
   font-weight: 700;
   font-size: 18px;
   padding-inline: 8px;
 }
 
-/* Header avatar */
+/* Päise avatar */
 .header-avatar {
   width: 32px;
   height: 32px;
@@ -103,7 +103,7 @@ ion-title {
   color: #000000;
 }
 
-/* Segment control — underline style matching the reference image */
+/* Vahekaardid (ion-segment): allajoonitud stiil */
 .segment-toolbar {
   --background: #ffffff;
   --min-height: 40px;
@@ -140,8 +140,8 @@ ion-segment-button {
   padding-inline-start: 4px;
 }
 
-/* Underline on the checked segment button — overrides Ionic's default
-   pill indicator with a bottom-border using the exposed part */
+/* Valitud vahekaardi allajoon: asendab Ionicu vaikimisi "pilli" kujulise
+   indikaatori musta joonega */
 ion-segment-button::part(indicator-background) {
   background: #000000;
   height: 2px;
@@ -178,7 +178,7 @@ ion-segment-button::part(indicator-background) {
   min-height: 40px;
 }
 
-/* Folder picker in the editor: one compact, horizontally scrollable row */
+/* Redaktori kaustavalik: üks kompaktne, külgsuunas keritav rida */
 .folder-picker-wrap {
   margin-top: 14px;
 }
@@ -198,7 +198,7 @@ ion-segment-button::part(indicator-background) {
   flex-wrap: nowrap;
   gap: 6px;
   overflow-x: auto;
-  /* bleed to the card edges so the row visibly scrolls */
+  /* ulatub kaardi servani, et oleks näha, et rida kerib */
   margin: 0 -14px;
   padding: 2px 14px 4px;
   scrollbar-width: none;
@@ -232,7 +232,7 @@ ion-chip.folder-chip ion-label {
   margin: 0;
 }
 
-/* Selected folder: solid black with a check icon */
+/* Valitud kaust: must taust ja linnuke */
 ion-chip.folder-chip.selected {
   --background: #000000;
   --color: #ffffff;
@@ -242,7 +242,7 @@ ion-chip.folder-chip.selected {
   font-weight: 700;
 }
 
-/* "Kaust puudub": dashed + grey, so it differs from real folders */
+/* "Kaust puudub": hall katkendjoon, et eristuks päris kaustadest */
 ion-chip.folder-chip-none {
   border: 1.5px dashed #999999;
   --color: #666666;
@@ -257,7 +257,7 @@ ion-chip.folder-chip-none.selected {
   border: 1.5px solid #000000;
 }
 
-/* "+ Uus kaust": clearly an action, not a choice */
+/* "+ Uus kaust": näeb välja nagu tegevus, mitte valik */
 ion-chip.folder-chip-add {
   --background: transparent;
   background: transparent;
@@ -265,7 +265,7 @@ ion-chip.folder-chip-add {
   font-weight: 600;
 }
 
-/* Active folder filter chip above the notes list */
+/* Aktiivse kaustafiltri kiip märkmete nimekirja kohal */
 #filter-bar {
   padding: 8px 16px 0;
 }
@@ -283,7 +283,7 @@ ion-chip#filter-chip {
   padding: 32px 0;
 }
 
-/* Notes list — two-column masonry of ion-card notes */
+/* Märkmete nimekiri: kahe veeruga kaardid (masonry) */
 #notes-list {
   columns: 2;
   column-gap: 12px;
@@ -332,7 +332,7 @@ ion-card.note-card p {
   font-size: 12px;
 }
 
-/* Folders grid: two columns, like the reference image */
+/* Kaustade ruudustik: kaks veergu */
 #folders-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -381,7 +381,7 @@ ion-card.folder-card ion-note {
   justify-content: center;
 }
 
-/* Empty state for the Folders tab */
+/* Tühja oleku teade kaustade vaates */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -400,14 +400,7 @@ ion-fab ion-button {
   --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
-/* Detail modal: card-style sheet (breakpoints set in main.ts), so the
-   border-radius is visible on the top corners instead of being clipped */
-ion-modal#note-modal {
-  --background: #ffffff;
-  --border-radius: 16px;
-  --box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
-}
-
+/* Märkme detailvaade */
 .detail {
   padding: 8px 20px 24px;
 }
@@ -471,7 +464,7 @@ ion-modal#note-modal {
   --border-radius: 10px;
 }
 
-/* Ionic sets radius/shadow on :host(.button-solid/.button-small); raise specificity to win */
+/* Ionic määrab nuppudele oma ümaruse ja varju; suurem spetsiifilisus kirjutab need üle */
 ion-button.button-solid,
 ion-button.button-small,
 ion-button.button-outline {
@@ -537,7 +530,41 @@ ion-card.note-card p {
   font-size: var(--note-font-size, 14px);
 }
 
-/* Segment mahub 4 nuppu: kerib külgsuunas */
+/* Vahekaardid kerivad kitsal ekraanil külgsuunas */
 ion-segment[scrollable] ion-segment-button {
   min-width: 120px;
+}
+
+/* Liitreaalsuse vaade: katab kogu sisuala, AR-leht on iframe'is */
+#ar-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+#ar-mode-segment {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  z-index: 1;
+  background: #ffffff;
+}
+
+#ar-open-chrome {
+  position: absolute;
+  top: 52px;
+  left: 8px;
+  right: 8px;
+  z-index: 2;
+  margin: 4px 0;
+}
+
+/* top ja height muudab main.ts (setArMode), kui Chrome'i nupp on nähtav */
+#ar-frame {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  width: 100%;
+  height: calc(100% - 52px);
+  border: 0;
 }

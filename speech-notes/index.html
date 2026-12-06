@@ -10,6 +10,7 @@
 
 <body>
     <ion-app>
+        <!-- Päis: pealkiri, otsing, kõigi märkmete kustutamine -->
         <ion-header class="ion-no-border">
             <ion-toolbar>
                 <ion-avatar slot="start" class="header-avatar">
@@ -28,6 +29,7 @@
                     </ion-buttons>
                 </div>
             </ion-toolbar>
+            <!-- Vahekaardid: märkmed, kaustad, liitreaalsus, seaded -->
             <ion-toolbar class="segment-toolbar">
                 <ion-segment id="view-segment" value="notes" scrollable="true">
                     <ion-segment-button id="seg-notes" value="notes">
@@ -47,6 +49,7 @@
         </ion-header>
 
         <ion-content id="main-content">
+            <!-- Märkmete vaade: redaktor (kõnest tekst + kaustavalik) ja märkmete nimekiri -->
             <div id="notes-view">
                 <div class="editor">
                     <p id="live-text"></p>
@@ -75,6 +78,7 @@
                 <div id="notes-list"></div>
             </div>
 
+            <!-- Kaustade vaade -->
             <div id="folders-view" class="ion-hide">
                 <div id="folders-empty" class="empty-state ion-hide">
                     <ion-icon name="folder-open-outline"></ion-icon>
@@ -83,6 +87,7 @@
                 <div id="folders-grid"></div>
             </div>
 
+            <!-- Märkme detailvaade: andmed, tõlge (GET) ja varundus (POST) -->
             <div id="detail-view" class="ion-hide">
                 <ion-toolbar class="detail-toolbar">
                     <ion-buttons slot="start">
@@ -144,8 +149,9 @@
                 <p id="settings-status" class="settings-status"></p>
             </div>
 
-            <div id="ar-view" class="ion-hide" style="position:absolute; inset:0; z-index:5;">
-                <ion-segment id="ar-mode-segment" value="marker" style="position:absolute; top:8px; left:0; z-index:1; background:#fff;">
+            <!-- Liitreaalsuse vaade: AR-lehed laetakse iframe'i (src/ar/*.html) -->
+            <div id="ar-view" class="ion-hide">
+                <ion-segment id="ar-mode-segment" value="marker">
                     <ion-segment-button value="marker">
                         <ion-label>Marker</ion-label>
                     </ion-segment-button>
@@ -153,10 +159,11 @@
                         <ion-label>Markerless (WebXR)</ion-label>
                     </ion-segment-button>
                 </ion-segment>
-                <ion-button id="ar-open-chrome" class="ion-hide" expand="block" style="position:absolute; top:52px; left:8px; right:8px; z-index:2; margin:4px 0;">Ava päris AR Chrome'is</ion-button>
-                <iframe id="ar-frame" src="about:blank" allow="camera; xr-spatial-tracking" allowfullscreen style="position:absolute; top:52px; left:0; width:100%; height:calc(100% - 52px); border:0;"></iframe>
+                <ion-button id="ar-open-chrome" class="ion-hide" expand="block">Ava päris AR Chrome'is</ion-button>
+                <iframe id="ar-frame" src="about:blank" allow="camera; xr-spatial-tracking" allowfullscreen></iframe>
             </div>
 
+            <!-- Ujuvnupud: "Räägi märkus" (märkmete vaade) ja "Lisa kaust" (kaustade vaade) -->
             <ion-fab id="record-fab" slot="fixed" vertical="bottom" horizontal="center">
                 <ion-button id="record-btn" shape="round">
                     <ion-icon slot="start" name="mic"></ion-icon>

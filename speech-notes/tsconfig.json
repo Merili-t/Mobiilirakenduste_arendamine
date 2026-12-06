@@ -1,22 +1,25 @@
 {
+  // TypeScripti kompilaatori seadistus. Vite teeb build'i ise,
+  // tsc-d kasutatakse ainult tüüpide kontrolliks (npx tsc --noEmit).
   "compilerOptions": {
-    "target": "es2023",
-    "module": "esnext",
-    "lib": ["ES2023", "DOM"],
-    "types": ["vite/client"],
+    "target": "es2023",              // milline JavaScripti versioon välja tuleb
+    "module": "esnext",              // import/export moodulid
+    "lib": ["ES2023", "DOM"],        // saadaval olevad API-d: JavaScript + brauseri DOM
+    "types": ["vite/client"],        // Vite'i tüübid (nt import.meta.env)
     "allowArbitraryExtensions": true,
-    "skipLibCheck": true,
+    "skipLibCheck": true,            // ei kontrolli node_modules tüübifaile (kiirem)
+    "strict": true,                  // range tüübikontroll (nt null/undefined kontroll)
 
-    /* Bundler mode */
+    /* Vite'iga koos töötamine */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
-    "noEmit": true,
+    "noEmit": true,                  // tsc ei kirjuta faile, seda teeb Vite
 
-    /* Linting */
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
+    /* Koodi kvaliteedi kontrollid */
+    "noUnusedLocals": true,          // viga kasutamata muutuja korral
+    "noUnusedParameters": true,      // viga kasutamata parameetri korral
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
