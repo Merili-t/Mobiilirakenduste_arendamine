@@ -1,62 +1,222 @@
-# Mobiilirakenduste_arendamine
-Ionic 8.8, Capacitor 8.5, TypeScript, Web Components (non-React)
+# Speech Notes
 
-## Paigaldus juhis
-Kloonimine ja kõigi sõltuvuste installimine ühe käsuga:
+Mobiilirakendus, millega saab märkmeid teha kõne abil. Kasutaja räägib, rakendus teeb kõnest eestikeelse teksti ja salvestab selle märkmena. Märkmeid saab jagada kaustadesse, otsida, tõlkida inglise keelde, varundada serverisse, eksportida telefoni failina ja "kleepida" liitreaalsuses (AR) päris ruumi pindadele.
 
-* npm install
+Rühmatöö aines **IFI6224 Mobiilirakenduste arendamine** (Tallinna Ülikool, sügis 2026).
 
-npm install loeb package.json ja package-lock.json failid ning installib automaatselt kõik projektis kasutatavad paketid (Ionic, Capacitor, kõnetuvastuse plugin, jne)
+**Tehnoloogiad:** Ionic 9 (Web Components, ilma Reactita), TypeScript, Vite, Capacitor 8 (Android, iOS)
 
-## Brauseris käivitamine
-* npm run dev
+## Sisukord
+- [Funktsioonid](#funktsioonid)
+- [Tegijad](#tegijad)
+- [Kasutatud SDK-d, teegid ja API-d](#kasutatud-sdk-d-teegid-ja-api-d)
+- [Projekti struktuur](#projekti-struktuur)
+- [Nõuded arenduskeskkonnale](#nõuded-arenduskeskkonnale)
+- [Paigaldamine ja käivitamine](#paigaldamine-ja-käivitamine)
+- [APK kompileerimine ja installimine](#apk-kompileerimine-ja-installimine)
+- [Teadaolevad piirangud](#teadaolevad-piirangud)
+- [Täpsem dokumentatsioon](#täpsem-dokumentatsioon)
+- [Tehnoloogia dokumentatsioon](#tehnoloogia-dokumentatsioon)
 
-## Build ja Capacitor'i sünkroonimine
+## Funktsioonid
 
-Enne natiivsete platvormide käivitamist tuleb projekt build'ida ja Capacitor'iga sünkroonida:
-* npm run build
-* npx cap sync android
-* npx cap run android
+| Funktsioon | Kirjeldus |
+|---|---|
+| Kõnest märge | Nupp "Räägi märkus" alustab kõnetuvastust (eesti keel, `et-EE`), tekst ilmub redaktorisse |
+| Märkmed | Lisamine, muutmine, kustutamine, detailvaade (kuupäev, kaust, sõnade arv) |
+| Kaustad | Kaustade loomine, ümbernimetamine ja kustutamine; kausta valik redaktoris kiipidega; filtreerimine kausta järgi |
+| Otsing | Märkmete ja kaustade otsing teksti järgi |
+| Seaded | Kasutaja nimi, vaikimisi kaust, tekstisuurus, mustandi automaatne tühjendamine |
+| Eksport / import | Märkmed salvestatakse telefoni kausta `Documents/SpeechNotes` (JSON ja TXT) ning JSON-i saab tagasi importida |
+| Tõlkimine (GET) | Märkme tõlge eesti keelest inglise keelde MyMemory API kaudu |
+| Varundus (POST) | Märkme saatmine testserverisse JSONPlaceholder |
+| Liitreaalsus | Markeriga AR (A-Frame + AR.js) ja markerita AR (WebXR + Three.js), kus märkmed kleebitakse ruumi pindadele |
 
-Seda tuleb korrata iga kord, kui teed muudatusi src/ kaustas ja tahad neid natiivses äpis näha (v.a. kui kasutad live-reload'i, vt Capacitor'i dokumentatsiooni).
+## Tegijad
 
-## Käivitamine Android emulaatoris
+| Liige | Panus |
+|---|---|
+| **Sophia Nikolajevski** | Projekti seadistus (Ionic, Capacitor, Vite), kõnetuvastus ja salvestusnupp, märkmete kaardid ja kujundus, märkme detailvaade, AR sticky notes (WebXR + marker) ja selle optimeerimine, GitHub Pages, tõlkimine (GET), README, AR ja võrgulahenduste dokumentatsioon, jooksvad veaparandused, testimine |
+| **Merili Tiik** | Kaustad ja kiipidega kaustavalik, seadete vaade, eksport/import, võrgulahenduste ja programmeerimiskeele dokumentatsioon, testimine |
+| **Sten Reins** | Märkmete ja kaustade otsing, esialgne AR-vaade (marker/markerless demo), varundus (POST), navigeerimise dokumentatsioon (`docs/navigation.md`), testimine |
+| **Ralf Soiela** | Andmete hoidmise dokumentatsioon (`docs/data_storage.md`), README tehnoloogia dokumentatsioon (TypeScript, Ionic, Capacitor), väljakutsed ja allikad, testimine pärisseadmel |
 
-* npx cap open android
+Iga liikme panus on näha ka Giti ajaloost: `git shortlog -sn`.
 
-See avab projekti Android Studios. Vali ülevalt AVD (Android Virtual Device) ripploendist ja vajuta Run.
+## Kasutatud SDK-d, teegid ja API-d
 
-Kui AVD-d pole veel loodud: Android Studio → Device Manager → Create Device → vali seadmemudel ja Android-versioon.
+### Raamistikud ja tööriistad
 
-Käivitamine Android pärisseadmes
-Telefonis: Settings → About phone → vajuta 7 korda Build number peale, et aktiveerida Developer options
-Settings → Developer options → luba USB debugging
-Ühenda telefon arvutiga USB kaabliga
-npx cap open android → vali oma telefon seadmete nimekirjast → Run
+| Nimi | Versioon | Milleks |
+|---|---|---|
+| [Ionic](https://ionicframework.com/docs) (`@ionic/core`) | 9.0 | Kasutajaliidese komponendid (Web Components) |
+| [Ionicons](https://ionic.io/ionicons) | 8.1 | Ikoonid |
+| [Capacitor](https://capacitorjs.com/docs) (`@capacitor/core`, `cli`, `android`, `ios`) | 8.6 | Veebirakenduse viimine Androidile ja iOS-ile, ligipääs seadme funktsioonidele |
+| [TypeScript](https://www.typescriptlang.org/docs/) | 6.0 | Programmeerimiskeel |
+| [Vite](https://vite.dev/) | 8.3 | Arendusserver ja build |
+| [vite-plugin-static-copy](https://github.com/sapphi-red/vite-plugin-static-copy) | 4.1 | Kopeerib Ionicu failid ja AR-lehed build'i kausta |
 
-## Käivitamine iOS pärisseadmes (ainult macOS)
-Ühenda iPhone Maciga
-Xcode's vali projekt → Signing & Capabilities → vali oma Apple Developer konto (Team)
-Vali seadmete ripploendist oma telefon
-Vajuta Run
+### Capacitori pluginad
 
-Esimesel korral tuleb telefonis kinnitada usaldus arendaja sertifikaadi vastu: Settings → General → VPN & Device Management.
+| Plugin | Versioon | Milleks |
+|---|---|---|
+| [@capacitor-community/speech-recognition](https://github.com/capacitor-community/speech-recognition) | 7.0 | Kõnetuvastus telefonis |
+| [@capacitor/preferences](https://capacitorjs.com/docs/apis/preferences) | 8.0 | Märkmete, kaustade ja seadete püsiv salvestamine |
+| [@capacitor/filesystem](https://capacitorjs.com/docs/apis/filesystem) | 8.1 | Märkmete eksport ja import telefoni failisüsteemis |
 
-## Mida algmallis muudeti
-* Eemaldati Vite vaikimisi genereeritud demo-sisu (counter.ts, style.css, assets/ kaust)
-* Lisatud @ionic/core ja ionicons sõltuvused
-* Lisatud vite.config.ts konfiguratsioon, mis parandab Ionic'u lazy-loaded komponentide bundlemise Capacitor'i jaoks (ilma selleta äpp töötab brauseris, aga puruneb pärisseadmes)
-* main.ts kirjutatakse kogu rakenduse UI otse <ion-app> sisse innerHTML kaudu, ilma eraldi lehekomponentideta
-* Lisatud Capacitor natiivsed platvormid (Android, iOS)
-* Lisatud kõnetuvastuse nupp ja funktsionaalsus (@capacitor-community/speech-recognition)
-* Lisatud märkmete püsiv salvestamine (@capacitor/preferences)
+### AR-teegid (laetakse CDN-ist AR-lehtedel)
+
+| Teek | Versioon | Milleks |
+|---|---|---|
+| [Three.js](https://threejs.org/docs/) | 0.170 | 3D-märkmete joonistamine markerita AR-is |
+| [A-Frame](https://aframe.io/docs/) | 1.6 | 3D-stseen markeriga AR-is |
+| [AR.js](https://github.com/AR-js-org/AR.js) | 3.4 | Hiro-markeri tuvastamine kaamerapildist |
+
+### API-d
+
+| API | Tüüp | Milleks |
+|---|---|---|
+| [MyMemory Translation API](https://mymemory.translated.net/doc/spec.php) | REST, HTTPS GET | Märkme tõlkimine (tasuta, võtmeta) |
+| [JSONPlaceholder](https://jsonplaceholder.typicode.com/) | REST, HTTPS POST | Varunduse testserver (vastab nagu päris server, kuid ei salvesta) |
+| [WebXR Device API](https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API) | Brauseri API | Markerita AR (`immersive-ar`, `hit-test`) ARCore'i toega Androidi Chrome'is |
+| [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) | Brauseri API | Kõnetuvastus brauseris testimisel |
+
+### Android SDK
+
+- `minSdkVersion` 24 (Android 7.0), `compileSdkVersion` ja `targetSdkVersion` 36
+- Õigused: `INTERNET`, `RECORD_AUDIO` (kõnetuvastus), `CAMERA` (markeriga AR)
+
+## Projekti struktuur
+
+```
+.
+├── README.md                      # see fail
+├── docs/                          # täpsem dokumentatsioon teemade kaupa
+├── .github/workflows/ar-pages.yml # avaldab AR-lehed GitHub Pages'i
+└── speech-notes/                  # rakendus
+    ├── index.html                 # kõikide vaadete HTML (Ionicu komponendid)
+    ├── src/main.ts                # kogu rakenduse loogika
+    ├── src/theme.css              # kujundus (must-valge teema)
+    ├── src/ar/webxr-ar.html       # markerita AR (WebXR + Three.js)
+    ├── src/ar/aframe-ar.html      # markeriga AR (A-Frame + AR.js)
+    ├── vite.config.ts             # Vite seadistus
+    ├── capacitor.config.ts        # Capacitori seadistus (appId, appName)
+    ├── android/                   # Androidi natiivprojekt (Android Studio)
+    └── ios/                       # iOS-i natiivprojekt (Xcode)
+```
+
+## Nõuded arenduskeskkonnale
+
+- [Node.js](https://nodejs.org/) 22 või uuem (koos npm-iga)
+- [Android Studio](https://developer.android.com/studio) koos Android SDK-ga (API 36) ja Java JDK 21-ga (tuleb Android Studioga kaasa)
+- Git
+- iOS-i jaoks: macOS ja Xcode
+
+## Paigaldamine ja käivitamine
+
+### 1. Kloonimine ja sõltuvuste installimine
+
+```bash
+git clone https://github.com/coolysn/Mobiilirakenduste_arendamine.git
+cd Mobiilirakenduste_arendamine/speech-notes
+npm install
+```
+
+`npm install` loeb `package.json` ja `package-lock.json` failid ning installib kõik paketid (Ionic, Capacitor, pluginad jne).
+
+### 2. Brauseris käivitamine (arendamiseks)
+
+```bash
+npm run dev
+```
+
+Ava `http://localhost:5173`. Brauseris kasutatakse kõnetuvastuseks Web Speech API-t (Chrome/Edge). Failide eksport toimub allalaadimisena ja import töötab ainult telefonis.
+
+### 3. Build ja Capacitori sünkroonimine
+
+Enne natiivplatvormil käivitamist tuleb projekt build'ida ja Capacitoriga sünkroonida:
+
+```bash
+npm run build
+npx cap sync android
+```
+
+Seda tuleb korrata iga kord, kui `src/` kaustas midagi muutub ja tahad muudatust telefonis või emulaatoris näha.
+
+### 4. Käivitamine Android emulaatoris
+
+```bash
+npx cap open android
+```
+
+See avab projekti Android Studios. Vali ülevalt emulaator (AVD) ja vajuta **Run**.
+
+Kui emulaatorit pole veel loodud: Android Studio → **Device Manager** → **Create Device** → vali seadmemudel ja Androidi versioon.
+
+### 5. Käivitamine Android pärisseadmes
+
+1. Telefonis: **Settings → About phone** → vajuta 7 korda **Build number**, et aktiveerida arendaja valikud.
+2. **Settings → Developer options** → luba **USB debugging**.
+3. Ühenda telefon arvutiga USB-kaabliga.
+4. `npx cap open android` → vali Android Studios oma telefon → **Run**.
+
+Alternatiiv ilma Android Studiot avamata: `npx cap run android`.
+
+### 6. Käivitamine iOS pärisseadmes (ainult macOS)
+
+1. `npm run build` ja `npx cap sync ios`, seejärel `npx cap open ios`.
+2. Ühenda iPhone Maciga.
+3. Xcode'is vali projekt → **Signing & Capabilities** → vali oma Apple Developer konto (Team).
+4. Vali seadmete loendist oma telefon ja vajuta **Run**.
+
+Esimesel korral tuleb telefonis arendaja sertifikaati usaldada: **Settings → General → VPN & Device Management**.
+
+## APK kompileerimine ja installimine
+
+### APK loomine
+
+**Android Studios:**
+1. `npm run build` ja `npx cap sync android`
+2. `npx cap open android`
+3. Menüü **Build → Build App Bundle(s) / APK(s) → Build APK(s)**
+4. Valmis fail: `speech-notes/android/app/build/outputs/apk/debug/app-debug.apk`
+
+**Käsurealt (Windows):**
+```bash
+npm run build
+npx cap sync android
+cd android
+gradlew.bat assembleDebug
+```
+macOS-is ja Linuxis kasuta `./gradlew assembleDebug`.
+
+### APK installimine telefoni
+
+- **USB kaudu:** `adb install app/build/outputs/apk/debug/app-debug.apk`
+- **Ilma kaablita:** kopeeri `app-debug.apk` telefoni (nt e-posti või pilve kaudu), ava see telefonis ja luba paigaldamine tundmatust allikast.
 
 ## Teadaolevad piirangud
-* Eesti keele tugi kõnetuvastuses on ebakindel — testitud [täienda: mis keel töötas / ei töötanud]
-* Kõnetuvastus vajab tavaliselt internetiühendust (Android saadab heli Google'i pilveteenusesse töötlemiseks)
-* Emulaatoris/simulaatoris kõnetuvastus üldiselt ei tööta korralikult puuduva või piiratud mikrofoni sisendi tõttu soovitatud testida pärisseadmel
+
+- **Kõnetuvastus** vajab Androidis tavaliselt internetiühendust (heli töödeldakse Google'i kõneteenuses). Eesti keele täpsus sõltub seadmest ja Google'i kõneteenusest.
+- **Emulaatoris** ei tööta kõnetuvastus korralikult puuduva või piiratud mikrofonisisendi tõttu, seega tuleks seda testida pärisseadmes.
+- **Markerita AR (WebXR)** töötab ainult ARCore'i toega Androidi telefoni Chrome'is. Rakenduse sees (Capacitori WebView) ja iPhone'is WebXR AR-i tuge pole, seega näidatakse seal eelvaadet ja nupp "Ava päris AR Chrome'is" avab lehe [GitHub Pages'is](https://coolysn.github.io/Mobiilirakenduste_arendamine/webxr-ar.html).
+- **Varundus** kasutab testserverit, mis andmeid päriselt ei salvesta.
+- **Tõlkimine:** MyMemory lubab päringus umbes 500 baiti ja anonüümselt umbes 5000 tähemärki päevas.
+
+## Täpsem dokumentatsioon
+
+| Fail | Teema |
+|---|---|
+| [docs/programming-language.md](docs/programming-language.md) | Programmeerimiskeel TypeScript |
+| [docs/navigation.md](docs/navigation.md) | Äpisisene navigeerimine |
+| [docs/data_storage.md](docs/data_storage.md) | Andmete hoidmine, seaded, eksport ja import |
+| [docs/ar.md](docs/ar.md) | Liitreaalsus (marker ja WebXR sticky notes) |
+| [docs/vorgulahendused.md](docs/vorgulahendused.md) | Võrgulahendused (GET tõlge, POST varundus) |
+
+---
 
 # Tehnoloogia dokumentatsioon
+
 ## 1. TypeScripti ülevaade
 
 Projektis kasutatakse peamise programmeerimiskeelena TypeScripti. TypeScript põhineb JavaScriptil ja lisab sellele staatilise tüübisüsteemi. TypeScripti kood teisendatakse JavaScriptiks, mistõttu saab seda kasutada veebitehnoloogiatel põhinevate rakenduste arendamisel.
@@ -72,6 +232,7 @@ Võrreldes Pythoniga on oluline erinevus tüüpide käsitlemisel. Python on dün
 Selle projekti puhul sobib TypeScript Pythonist paremini, sest Ionic põhineb veebitehnoloogiatel ning TypeScript on loodud JavaScripti ökosüsteemi jaoks.
 
 ## 3. Projekti seisukohalt olulised keerukamad omadused
+
 ### 3.1. Staatiline tüübisüsteem
 
 TypeScripti üks olulisemaid omadusi on staatiline tüübisüsteem. Muutujatele, funktsioonide parameetritele ja tagastusväärtustele saab määrata tüübid.
@@ -92,16 +253,17 @@ Ionicu kasutamise peamine eesmärk selles projektis on võimaldada mobiilirakend
 
 Ionicuga loodud rakendus töötab veebitehnoloogiate abil, kuid Capacitor võimaldab selle viia Androidi ja iOS-i platvormidele. Capacitor annab rakendusele ligipääsu mobiilseadme natiivsetele võimalustele.
 
-Käesolevas projektis kasutatakse Capacitori kaudu kõnetuvastust ja märkmete püsivat salvestamist.
+Käesolevas projektis kasutatakse Capacitori kaudu kõnetuvastust, märkmete püsivat salvestamist ja failide salvestamist telefoni mällu.
 
 ## 5. Kasutatavad olulised teegid ja raamistikud
-### Ionic 8.8
+
+### Ionic 9
 
 Ionic on mobiilirakenduste arendamise raamistik, mis pakub suure hulga valmis kasutajaliidese komponente. Näiteks saab kasutada komponente nagu ion-button, ion-input, ion-card ja ion-list.
 
 Ionicu oluline eripära on see, et selle komponendid põhinevad Web Components'i tehnoloogial. Seetõttu saab Ionicut kasutada ilma Reactita. Käesolevas projektis kasutataksegi Ionicut non-React lahendusena.
 
-### Capacitor 8.5
+### Capacitor 8
 
 Capacitor on Ionicu rakenduste jaoks mõeldud platvormikiht, mille abil saab veebirakenduse ühendada Androidi ja iOS-i natiivsete funktsioonidega.
 
@@ -113,17 +275,25 @@ Web Components on veebiplatvormi standarditel põhinev tehnoloogia, mis võimald
 
 Selle projekti puhul on oluline, et Ionicu kasutamiseks ei ole vaja Reacti. Komponendid töötavad otse veebitehnoloogiate abil ning seetõttu saab kasutada TypeScripti koos Ionicu komponentidega.
 
-@capacitor-community/speech-recognition
+### @capacitor-community/speech-recognition
 
 Seda pluginat kasutatakse rakenduses kõnetuvastuse võimaldamiseks.
 
-@capacitor/preferences
+### @capacitor/preferences
 
-Seda Capacitori pluginat kasutatakse märkmete püsivaks salvestamiseks.
+Seda Capacitori pluginat kasutatakse märkmete, kaustade ja seadete püsivaks salvestamiseks.
+
+### @capacitor/filesystem
+
+Seda Capacitori pluginat kasutatakse märkmete eksportimiseks telefoni kausta `Documents/SpeechNotes` ja sealt tagasi importimiseks.
 
 ## 6. Kasutatud allikad
+
 1. TypeScript Documentation. TypeScript: JavaScript With Syntax for Types. https://www.typescriptlang.org/docs/
 2. Ionic Documentation. Ionic Framework Documentation. https://ionicframework.com/docs
 3. Capacitor Documentation. Capacitor Documentation. https://capacitorjs.com/docs
 4. MDN Web Docs. Web Components. https://developer.mozilla.org/en-US/docs/Web/API/Web_components
 5. MDN Web Docs. JavaScript Promises. https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise
+6. MDN Web Docs. WebXR Device API. https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API
+7. MyMemory API. https://mymemory.translated.net/doc/spec.php
+8. JSONPlaceholder. https://jsonplaceholder.typicode.com/

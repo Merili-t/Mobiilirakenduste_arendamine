@@ -15,7 +15,7 @@ Kodutöö jaoks lisatud võrgufunktsioonid:
 | Nupp | HTTP meetod | Eesmärk |
 |---|---|---|
 | **Tõlgi** | `GET` | Tõlgib eestikeelse märkme inglise keelde ja kuvab tõlke ekraanil |
-| **Varunda Serverisse** | `POST` | Saadab avatud märkme serverisse |
+| **Varunda serverisse** | `POST` | Saadab avatud märkme serverisse |
 
 Mõlemad nupud asuvad märkme detailvaates (`#detail-view`). Päringud tehakse brauseri sisseehitatud `fetch` funktsiooniga, lisapluginat pole vaja.
 
@@ -102,7 +102,7 @@ translateBtn.addEventListener('click', async () => {
 
 ### Voog
 
-1. Kasutaja avab märkme ja vajutab **Varunda Serverisse**.
+1. Kasutaja avab märkme ja vajutab **Varunda serverisse**.
 2. Nupp lukustub ja näitab laadimisindikaatorit.
 3. Rakendus saadab märkme teksti ja kausta JSON-kujul POST-päringuga.
 4. Server vastab staatusega `201 Created` ja tagastab saadetud andmed koos uue `id`-ga.
@@ -127,7 +127,7 @@ Content-Type: application/json; charset=UTF-8
 ### Kood (`src/main.ts`)
 
 ```ts
-async function testPostNote(payload: Omit<Note, 'id'>) {
+async function backupNote(payload: Omit<Note, 'id'>) {
   const res = await fetch('https://jsonplaceholder.typicode.com/todos', {
     method: 'POST',
     body: JSON.stringify({
@@ -150,20 +150,20 @@ const backupBtn = document.getElementById('detail-backup')!;
 
 backupBtn.addEventListener('click', async () => {
   if (!openNote) return;
-  setLoading(backupBtn, true, 'Varunda Serverisse');
+  setLoading(backupBtn, true, 'Varunda serverisse');
   try {
     const payload: Omit<Note, 'id'> = {
       text: openNote.text,
       folderId: openNote.folderId,
     };
-    const data = await testPostNote(payload);
+    const data = await backupNote(payload);
     console.log(data);
     showToast('Märkus salvestatud serverisse!', 'success');
   } catch (err) {
     console.error('Serverisse salvestamine ebaõnnestus', err);
     showToast('Serverisse salvestamine ebaõnnestus', 'danger');
   } finally {
-    setLoading(backupBtn, false, 'Varunda Serverisse');
+    setLoading(backupBtn, false, 'Varunda serverisse');
   }
 });
 ```

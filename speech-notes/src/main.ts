@@ -1,4 +1,15 @@
-﻿import { defineCustomElements } from '@ionic/core/loader';
+﻿/*
+ * Speech Notes – kõne põhjal märkmeid tegev mobiilirakendus.
+ * Ionic (Web Components) + TypeScript + Capacitor.
+ *
+ * Fail on jagatud sektsioonideks:
+ *   andmetüübid ja olek -> vaadete vahetamine -> AR-vaade -> seaded
+ *   -> eksport/import -> kaustad -> märkmed -> võrgupäringud
+ *   -> salvestamine/laadimine -> kõnetuvastus -> otsing -> sündmused
+ */
+
+// Registreerib Ionicu Web Components komponendid (ion-button, ion-card jne)
+import { defineCustomElements } from '@ionic/core/loader';
 defineCustomElements(window);
 
 import '@ionic/core/css/core.css';
@@ -8,9 +19,9 @@ import '@ionic/core/css/typography.css';
 import '@ionic/core/css/padding.css';
 import '@ionic/core/css/flex-utils.css';
 import '@ionic/core/css/display.css';
-import './theme.css'
+import './theme.css';
 
-import { alertController, toastController} from '@ionic/core';
+import { alertController, toastController } from '@ionic/core';
 import { addIcons } from 'ionicons';
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { Preferences } from '@capacitor/preferences';
@@ -20,20 +31,23 @@ import {
   mic, stop, search, trash, personCircle, folderOpenOutline, chevronBack,
   add, closeCircle, folderOutline, banOutline, checkmarkCircle,
 } from 'ionicons/icons';
+// Ionicons ikoonid tuleb enne kasutamist registreerida
 addIcons({
   mic, stop, search, trash, personCircle, folderOpenOutline, chevronBack,
   add, closeCircle, folderOutline, banOutline, checkmarkCircle,
 });
 
+/* ---------- Andmetüübid ja rakenduse olek ---------- */
+
 interface Folder {
-  id: number;
+  id: number; // loomise aeg millisekundites (Date.now())
   name: string;
 }
 
 export interface Note {
-  id: number;
+  id: number; // loomise aeg millisekundites, kasutatakse ka kuupäeva näitamiseks
   text: string;
-  folderId?: number | null;
+  folderId?: number | null; // null = kaust puudub
 }
 
 interface Settings {
@@ -43,6 +57,7 @@ interface Settings {
   autoClear: boolean;
 }
 
+// Preferences võtmed ja ekspordifailide asukoht (Documents/SpeechNotes/...)
 const KEY = 'notes';
 const FOLDERS_KEY = 'folders';
 const SETTINGS_KEY = 'settings';
@@ -55,9 +70,10 @@ let folders: Folder[] = [];
 let settings: Settings = { userName: '', defaultFolderId: null, fontSize: 14, autoClear: true };
 let recording = false;
 let editingId: number | null = null;
-let activeFolderId: number | null = null; // folder filter in the notes list
-let pickedFolder: number | null = null; // folder chosen in the editor
+let activeFolderId: number | null = null; // kaustafilter märkmete nimekirjas
+let pickedFolder: number | null = null; // redaktoris valitud kaust
 
+// Sageli kasutatavad HTML-elemendid
 const btn = document.getElementById('record-btn') as HTMLIonButtonElement;
 const label = document.getElementById('record-label')!;
 const icon = btn.querySelector('ion-icon') as HTMLIonIconElement;
@@ -73,20 +89,25 @@ const recordFab = document.getElementById('record-fab')!;
 const folderFab = document.getElementById('folder-fab')!;
 const appTitle = document.getElementById('app-title')!;
 
-let openNote: Note | null = null;
+let openNote: Note | null = null; // detailvaates avatud märge
 
 const segment = document.getElementById('view-segment') as HTMLIonSegmentElement;
 const notesView = document.getElementById('notes-view')!;
 const foldersView = document.getElementById('folders-view')!;
 const detailView = document.getElementById('detail-view')!;
 const settingsView = document.getElementById('settings-view')!;
-const arView = document.getElementById("ar-view")!;
+const arView = document.getElementById('ar-view')!;
 const arModeSegment = document.getElementById('ar-mode-segment') as HTMLIonSegmentElement;
 const arFrame = document.getElementById('ar-frame') as HTMLIFrameElement;
 const segmentToolbar = document.querySelector('.segment-toolbar')!;
 
 let searchQuery = '';
-const searchbar = document.getElementById("search-bar") as HTMLIonSearchbarElement
+const searchbar = document.getElementById('search-bar') as HTMLIonSearchbarElement;
+
+/* ---------- Vaadete vahetamine ---------- */
+
+// Näitab ühte vaadet ja peidab teised. Ujuvnupud sõltuvad vaatest:
+// "Räägi märkus" ainult märkmete vaates, "Lisa kaust" ainult kaustade vaates.
 
 function showView(view: 'notes' | 'folders' | 'detail' | 'augmentedReality' | 'settings') {
   notesView.classList.toggle('ion-hide', view !== 'notes');
@@ -95,11 +116,12 @@ function showView(view: 'notes' | 'folders' | 'detail' | 'augmentedReality' | 's
   arView.classList.toggle('ion-hide', view !== 'augmentedReality');
   settingsView.classList.toggle('ion-hide', view !== 'settings');
   segmentToolbar.classList.toggle('ion-hide', view === 'detail');
-  // folders tab: "Lisa kaust" button instead of the record button
-  recordFab.classList.toggle('ion-hide', view === 'folders' || view === 'augmentedReality' || view === 'settings');
+  recordFab.classList.toggle('ion-hide', view !== 'notes');
   folderFab.classList.toggle('ion-hide', view !== 'folders');
-  searchbar.value = ""
+  searchbar.value = '';
 }
+
+// Ülemise segmendi (vahekaartide) vahetus
 
 segment.addEventListener('ionChange', (ev: any) => {
   const v = ev.detail.value;
@@ -114,6 +136,9 @@ segment.addEventListener('ionChange', (ev: any) => {
   if (v === 'augmented-reality') setArMode(arMode);
 });
 
+/* ---------- AR-vaade (marker ja markerless) ---------- */
+
+// AR-lehed on eraldi HTML-failid, mida näidatakse iframe'is
 const arPageRoot = `${import.meta.env.BASE_URL}${import.meta.env.DEV ? 'src/ar/' : 'ar/'}`;
 // Sama WebXR leht GitHub Pages'is (HTTPS). Capacitori WebView ei toeta WebXR-i,
 // seega päris AR avatakse telefoni Chrome'is.
@@ -131,6 +156,7 @@ function arNotesQuery(): string {
   return texts.length ? `?notes=${encodeURIComponent(JSON.stringify(texts))}` : '';
 }
 
+// Vahetab AR-režiimi: laeb iframe'i õige lehe ja näitab/peidab Chrome'i nupu
 function setArMode(mode: string) {
   arMode = mode;
   const page = mode === 'markerless' ? 'webxr-ar.html' : 'aframe-ar.html';
@@ -146,6 +172,7 @@ function setArMode(mode: string) {
 setArMode(arMode);
 arModeSegment.addEventListener('ionChange', (ev: any) => setArMode(String(ev.detail.value ?? 'marker')));
 
+// Avab markerless AR-i GitHub Pages'ist telefoni brauseris
 arOpenChrome.addEventListener('click', () => {
   const url = `${AR_PAGES_URL}webxr-ar.html${arNotesQuery()}`;
   if (Capacitor.isNativePlatform()) {
@@ -156,12 +183,12 @@ arOpenChrome.addEventListener('click', () => {
   }
 });
 
-// Tapping "Kõik märkused" always clears the folder filter
+// "Kõik märkused" vahekaardi vajutus eemaldab alati kaustafiltri
 document.getElementById('seg-notes')!.addEventListener('click', () => {
   setFilter(null);
 });
 
-/* ---------- Settings ---------- */
+/* ---------- Seaded ---------- */
 
 const setName = document.getElementById('set-name') as HTMLIonInputElement;
 const setFolder = document.getElementById('set-folder') as HTMLIonSelectElement;
@@ -174,11 +201,13 @@ function defaultPick(): number | null {
   return activeFolderId ?? (folderName(settings.defaultFolderId) ? settings.defaultFolderId : null);
 }
 
+// Rakendab sätted: märkmete fondisuurus ja pealkiri kasutaja nimega
 function applySettings() {
   document.documentElement.style.setProperty('--note-font-size', `${settings.fontSize}px`);
   appTitle.textContent = settings.userName ? `${settings.userName} märkmed` : 'Speech Notes';
 }
 
+// Täidab seadete vormi praeguste väärtustega
 function fillSettingsForm() {
   setName.value = settings.userName;
   setFont.value = settings.fontSize;
@@ -199,6 +228,7 @@ function fillSettingsForm() {
   settingsStatus.textContent = '';
 }
 
+// Loeb vormist sätted ja salvestab need Preferences'i
 async function saveSettings() {
   settings = {
     userName: String(setName.value ?? '').trim(),
@@ -212,10 +242,12 @@ async function saveSettings() {
   settingsStatus.textContent = 'Sätted salvestatud ✔';
 }
 
+// Kontrollib, et salvestatud sätted on objekt (kaitse vigase JSON-i vastu)
 function isSettings(x: any): x is Partial<Settings> {
   return x !== null && typeof x === 'object' && !Array.isArray(x);
 }
 
+// Laeb sätted Preferences'ist; puuduvad väljad jäävad vaikeväärtusteks
 async function loadSettings() {
   const { value } = await Preferences.get({ key: SETTINGS_KEY });
   try {
@@ -231,12 +263,14 @@ document.getElementById('set-save')!.addEventListener('click', saveSettings);
 
 /* ---------- Export / import (fail telefoni mälus) ---------- */
 
+// Teeb märkmetest inimloetava teksti (TXT-ekspordi jaoks)
 function notesAsText(): string {
   return notes
     .map((n) => `[${new Date(n.id).toLocaleString('et-EE')}] ${folderName(n.folderId) ?? '-'}\n${n.text}\n`)
     .join('\n');
 }
 
+// Brauseris ei saa kausta kirjutada, seega pakutakse fail allalaadimiseks
 function browserDownload(name: string, mime: string, content: string) {
   const a = document.createElement('a');
   a.href = `data:${mime};charset=utf-8,` + encodeURIComponent(content);
@@ -244,6 +278,7 @@ function browserDownload(name: string, mime: string, content: string) {
   a.click();
 }
 
+// Ekspordib märkmed ja kaustad: telefonis Filesystem pluginaga, brauseris allalaadimisena
 async function exportNotes() {
   const json = JSON.stringify({ notes, folders }, null, 2);
   try {
@@ -274,6 +309,7 @@ async function exportNotes() {
   }
 }
 
+// Impordib viimase JSON-ekspordi (ainult telefonis) ja asendab praegused andmed
 async function importNotes() {
   if (!Capacitor.isNativePlatform()) {
     settingsStatus.textContent = 'Import töötab ainult telefonis';
@@ -306,8 +342,9 @@ async function importNotes() {
 document.getElementById('export-btn')!.addEventListener('click', exportNotes);
 document.getElementById('import-btn')!.addEventListener('click', importNotes);
 
-/* ---------- Folders ---------- */
+/* ---------- Kaustad ---------- */
 
+// Tagastab kausta nime ID järgi või null, kui kausta pole
 function folderName(id: number | null | undefined): string | null {
   if (id == null) return null;
   return folders.find((f) => f.id === id)?.name ?? null;
@@ -317,12 +354,13 @@ async function saveFolders() {
   await Preferences.set({ key: FOLDERS_KEY, value: JSON.stringify(folders) });
 }
 
-// Folder picker in the editor: a row of chips, selected one is solid black
+// Redaktori kaustavalik: rida kiipe, valitud kiip on must
 function populateFolderSelect(selected: number | null) {
   pickedFolder = selected !== null && folderName(selected) ? selected : null;
   renderFolderPicker();
 }
 
+// Joonistab kaustakiibid uuesti (sh "Kaust puudub" ja "+ Uus kaust")
 function renderFolderPicker() {
   folderPicker.innerHTML = '';
 
@@ -351,7 +389,7 @@ function renderFolderPicker() {
   makeChip(null, 'Kaust puudub');
   for (const f of folders) makeChip(f.id, f.name);
 
-  // "+ Uus kaust": create a folder right from the editor and select it
+  // "+ Uus kaust": loob kausta otse redaktorist ja valib selle
   const addChip = document.createElement('ion-chip');
   addChip.className = 'folder-chip folder-chip-add';
   const addIcon = document.createElement('ion-icon');
@@ -367,6 +405,7 @@ function selectedFolderId(): number | null {
   return pickedFolder;
 }
 
+// Määrab märkmete nimekirja kaustafiltri (null = kõik märkmed)
 function setFilter(id: number | null) {
   activeFolderId = id;
   const name = folderName(id);
@@ -375,6 +414,7 @@ function setFilter(id: number | null) {
   render();
 }
 
+// Avab kausta: näitab märkmete vaates ainult selle kausta märkmeid
 function openFolder(f: Folder) {
   setFilter(f.id);
   segment.value = 'notes';
@@ -386,6 +426,7 @@ document.getElementById('filter-chip')!.addEventListener('click', () => {
   setFilter(null);
 });
 
+// Dialoog kausta loomiseks või ümbernimetamiseks
 async function folderDialog(existing?: Folder, pickAfterCreate = false) {
   const alert = await alertController.create({
     header: existing ? 'Muuda kausta' : 'Uus kaust',
@@ -405,7 +446,7 @@ async function folderDialog(existing?: Folder, pickAfterCreate = false) {
         role: 'confirm',
         handler: (value: { name: string }) => {
           const name = (value.name ?? '').trim();
-          if (!name) return false; // keep dialog open
+          if (!name) return false; // tühja nimega jääb dialoog lahti
           if (existing) {
             existing.name = name;
           } else {
@@ -426,6 +467,7 @@ async function folderDialog(existing?: Folder, pickAfterCreate = false) {
   await alert.present();
 }
 
+// Kustutab kausta kinnitusega; kausta märkmed jäävad alles ilma kaustata
 async function deleteFolder(f: Folder) {
   const count = notes.filter((n) => n.folderId === f.id).length;
   const alert = await alertController.create({
@@ -458,6 +500,7 @@ async function deleteFolder(f: Folder) {
   await alert.present();
 }
 
+// Joonistab kaustade vaate (arvestab otsingut)
 function renderFolders() {
   foldersGrid.innerHTML = '';
   const visibleFolders = folders.filter(folder => folder.name.toLocaleLowerCase().includes(searchQuery));
@@ -475,7 +518,7 @@ function renderFolders() {
     const title = document.createElement('h3');
     title.textContent = f.name;
     const meta = document.createElement('ion-note');
-    meta.textContent = `${count} märget`;
+    meta.textContent = count === 1 ? '1 märge' : `${count} märget`;
 
     const actions = document.createElement('div');
     actions.className = 'note-actions folder-actions';
@@ -505,8 +548,9 @@ function renderFolders() {
 
 document.getElementById('add-folder-btn')!.addEventListener('click', () => folderDialog());
 
-/* ---------- Notes ---------- */
+/* ---------- Märkmed ---------- */
 
+// Avab märkme redaktoris muutmiseks
 async function editNote(n: Note) {
   editingId = n.id;
   draft.value = n.text;
@@ -515,6 +559,7 @@ async function editNote(n: Note) {
   draft.setFocus();
 }
 
+// Kustutab ühe märkme
 function deleteNote(n: Note) {
   notes = notes.filter((x) => x.id !== n.id);
   save();
@@ -522,16 +567,22 @@ function deleteNote(n: Note) {
   renderFolders();
 }
 
+/* ---------- Võrgupäringud (GET tõlge, POST varundus) ---------- */
+
+// Näitab ekraani allservas teadet: roheline õnnestumise, punane vea korral
 async function showToast(message: string, color: 'success' | 'danger' = 'success') {
   const toast = await toastController.create({ message, color, duration: 2500, position: 'bottom' });
   await toast.present();
 }
 
+// Lukustab nupu päringu ajaks ja näitab laadimisindikaatorit
 function setLoading(btn: HTMLElement, loading: boolean, label: string) {
   btn.toggleAttribute('disabled', loading);
   btn.innerHTML = loading ? '<ion-spinner name="dots"></ion-spinner>' : label;
 }
 
+// GET: tõlgib teksti MyMemory API-ga eesti keelest inglise keelde.
+// API lubab päringus ~500 baiti; täpitähed on 2 baiti, seega lõikame 450 märgini.
 async function translateNote(text: string): Promise<string> {
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 450))}&langpair=et|en`;
 
@@ -539,29 +590,35 @@ async function translateNote(text: string): Promise<string> {
   if (!res.ok) throw new Error(`Server vastas: ${res.status}`);
 
   const data = await res.json();
+  // MyMemory vastab vea korral (nt päevalimiit) vahel HTTP 200-ga, viga on responseStatus väljas
   if (data.responseStatus !== 200) throw new Error(data.responseDetails);
 
   return data.responseData.translatedText;
 }
 
-async function testPostNote(payload: Omit<Note, 'id'>) {
-  const res = await fetch(`https://jsonplaceholder.typicode.com/todos`, {
-      method: 'POST',
-      body: JSON.stringify({
-          name: payload.text,
-          folderId: payload.folderId
-      }),
-      headers: {
-          'Content-type': 'application/json; charset=UTF-8',
-      },
+// POST: saadab märkme JSONPlaceholderi testserverisse. Server vastab 201 ja uue id-ga,
+// kuid andmeid päriselt ei salvesta (kodutöö lubab testserverit).
+// Omit<Note, 'id'>: märge ilma id väljata, sest id annab server.
+async function backupNote(payload: Omit<Note, 'id'>) {
+  const res = await fetch('https://jsonplaceholder.typicode.com/todos', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: payload.text,
+      folderId: payload.folderId,
+    }),
+    headers: {
+      'Content-type': 'application/json; charset=UTF-8',
+    },
   });
   if (!res.ok) {
     throw new Error(`Ei saanud märkust salvestada serverisse: ${res.status}`);
   }
-  const data = await res.json();
-  return data;
+  return res.json();
 }
 
+/* ---------- Märkme detailvaade ---------- */
+
+// Avab märkme detailvaate: pealkiri, kuupäev, kaust, pikkus ja tekst
 function openDetail(n: Note) {
   openNote = n;
   const firstLine = n.text.split(/[.!?\n]/)[0].trim();
@@ -571,6 +628,8 @@ function openDetail(n: Note) {
   document.getElementById('detail-folder')!.textContent = folderName(n.folderId) ?? '—';
   document.getElementById('detail-length')!.textContent = `${n.text.split(/\s+/).length} sõna`;
   document.getElementById('detail-text')!.textContent = n.text;
+  // eelmise märkme tõlge ei tohi uue märkme alla jääda
+  document.getElementById('detail-translation')!.classList.add('ion-hide');
   showView('detail');
 }
 
@@ -583,12 +642,11 @@ document.getElementById('detail-delete')!.addEventListener('click', () => {
   showView('notes');
   if (openNote) deleteNote(openNote);
 });
+// "Tõlgi" nupp: GET-päring ja tõlke kuvamine märkme all
 const translateBtn = document.getElementById('detail-translate')!;
-
 translateBtn.addEventListener('click', async () => {
   if (!openNote) return;
-
-  setLoading(translateBtn, true, 'Tõlgi inglise keelde');
+  setLoading(translateBtn, true, 'Tõlgi');
   try {
     const translation = await translateNote(openNote.text);
     document.getElementById('detail-translation-text')!.textContent = translation;
@@ -597,45 +655,52 @@ translateBtn.addEventListener('click', async () => {
     console.error('Tõlkimine ebaõnnestus', err);
     showToast('Tõlkimine ebaõnnestus', 'danger');
   } finally {
-    setLoading(translateBtn, false, 'Tõlgi inglise keelde');
+    setLoading(translateBtn, false, 'Tõlgi');
   }
 });
 
-const backupBtn = document.getElementById('detail-backup')!
+// "Varunda serverisse" nupp: POST-päring ja teade tulemuse kohta
+const backupBtn = document.getElementById('detail-backup')!;
 backupBtn.addEventListener('click', async () => {
   if (!openNote) return;
-  setLoading(backupBtn, true, 'Varusta serverisse');
+  setLoading(backupBtn, true, 'Varunda serverisse');
   try {
     const payload: Omit<Note, 'id'> = {
       text: openNote.text,
-      folderId: openNote.folderId
-    }
-    const data = await testPostNote(payload);
-    console.log(data);
-    showToast("Märkus salvestatud serverisse!", "success");
-  }
-  catch (err) {
-    console.error("Serverisse salvestamine ebaõnnestus", err);
+      folderId: openNote.folderId,
+    };
+    const data = await backupNote(payload);
+    console.log('Serveri vastus:', data); // nähtav debuggeris (chrome://inspect -> Console)
+    showToast('Märkus salvestatud serverisse!', 'success');
+  } catch (err) {
+    console.error('Serverisse salvestamine ebaõnnestus', err);
     showToast('Serverisse salvestamine ebaõnnestus', 'danger');
+  } finally {
+    setLoading(backupBtn, false, 'Varunda serverisse');
   }
-  finally {
-    setLoading(backupBtn, false, 'Varusta serverisse');
-  }
-})
+});
+
+/* ---------- Märkmete nimekiri ---------- */
 
 
+// Joonistab märkmete nimekirja (arvestab kaustafiltrit ja otsingut)
 function render() {
   list.innerHTML = '';
-  const visible = notes.filter(note => {
+  const visible = notes.filter((note) => {
     const matchesFolder = activeFolderId === null || note.folderId === activeFolderId;
     const matchesSearch = note.text.toLocaleLowerCase().includes(searchQuery);
-    return matchesFolder && matchesSearch
+    return matchesFolder && matchesSearch;
   });
 
-  if (visible.length === 0 && activeFolderId !== null) {
+  // Tühja nimekirja korral selgitav teade
+  if (visible.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'list-empty';
-    empty.textContent = 'Selles kaustas pole märkmeid.';
+    empty.textContent = searchQuery
+      ? 'Otsingule vastavaid märkmeid ei leitud.'
+      : activeFolderId !== null
+        ? 'Selles kaustas pole märkmeid.'
+        : 'Märkmeid pole veel. Vajuta „Räägi märkus“, et alustada.';
     list.appendChild(empty);
     return;
   }
@@ -677,22 +742,29 @@ function render() {
     list.appendChild(card);
   }
 }
+
+/* ---------- Salvestamine ja laadimine (Preferences) ---------- */
+
+// Salvestab märkmed seadme mällu
 async function save() {
   await Preferences.set({ key: KEY, value: JSON.stringify(notes) });
 }
 
+// Tüübikontroll: kas andmed on märkmete massiiv (kaitse vigaste andmete vastu)
 function isNotes(x: unknown): x is Note[] {
   return Array.isArray(x) && x.every(
     (n) => typeof n?.id === 'number' && typeof n?.text === 'string'
   );
 }
 
+// Tüübikontroll: kas andmed on kaustade massiiv
 function isFolders(x: unknown): x is Folder[] {
   return Array.isArray(x) && x.every(
     (f) => typeof f?.id === 'number' && typeof f?.name === 'string'
   );
 }
 
+// Laeb äpi käivitumisel märkmed, kaustad ja sätted ning joonistab vaated
 async function load() {
   const [n, f] = await Promise.all([
     Preferences.get({ key: KEY }),
@@ -716,6 +788,9 @@ async function load() {
   renderFolders();
 }
 
+/* ---------- Kõnetuvastus ---------- */
+
+// Muudab salvestusnupu oleku (Räägi märkus / Peata)
 function setRecording(on: boolean) {
   recording = on;
   label.textContent = on ? 'Peata' : 'Räägi märkus';
@@ -723,9 +798,10 @@ function setRecording(on: boolean) {
   btn.color = on ? 'danger' : 'primary';
 }
 
-// Brauseri Web Speech API (ainult testimiseks, Chrome/Edge)
+// Brauseri Web Speech API objekt (ainult testimiseks, Chrome/Edge)
 let webRec: any = null;
 
+// Kõnetuvastus brauseris (Web Speech API) – kasutatakse arenduse ajal
 function startWeb() {
   const Ctor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
   if (!Ctor) {
@@ -754,6 +830,7 @@ function startWeb() {
   setRecording(true);
 }
 
+// Alustab kõnetuvastust: telefonis Capacitori pluginaga, brauseris Web Speech API-ga
 async function start() {
   if (!Capacitor.isNativePlatform()) return startWeb();
   const { available } = await SpeechRecognition.available();
@@ -790,6 +867,7 @@ async function start() {
   }
 }
 
+// Peatab kõnetuvastuse
 async function stopRecording() {
   setRecording(false);
   try {
@@ -807,6 +885,7 @@ async function stopRecording() {
   }
 }
 
+// Salvestab redaktori teksti: uus märge või olemasoleva muutmine
 async function saveDraft() {
   const text = (draft.value ?? '').trim();
   if (!text) return;
@@ -825,22 +904,22 @@ async function saveDraft() {
   renderFolders();
 }
 
-async function showSearchbar() {
-  const searchbar = document.getElementById("search-bar")! as HTMLIonSearchbarElement;
-  if (!searchbar.classList.contains("ion-hide")) {
-    searchbar.classList.add("ion-hide");
-  }
-  else {
-    searchbar.classList.remove("ion-hide");
-  }
+/* ---------- Otsing ---------- */
+
+// Näitab või peidab otsinguriba
+function showSearchbar() {
+  searchbar.classList.toggle('ion-hide');
 }
 
+// Filtreerib märkmeid ja kaustu otsingusõna järgi
 function searchTerm(term: string | null | undefined) {
   searchQuery = (term ?? '').trim().toLocaleLowerCase();
 
   render();
   renderFolders();
 }
+
+/* ---------- Nuppude sündmused ---------- */
 
 btn.addEventListener('click', () => (recording ? stopRecording() : start()));
 document.getElementById('save-btn')!.addEventListener('click', saveDraft);
@@ -850,18 +929,35 @@ document.getElementById('cancel-btn')!.addEventListener('click', () => {
   populateFolderSelect(defaultPick());
 });
 
+// Prügikasti nupp: kustutab kõik märkmed pärast kinnitust
 document.getElementById('clear-btn')!.addEventListener('click', async () => {
-  notes = [];
-  await save();
-  render();
-  renderFolders();
+  if (notes.length === 0) return;
+  const alert = await alertController.create({
+    header: 'Kustuta kõik märkmed?',
+    message: `Kustutatakse ${notes.length === 1 ? '1 märge' : `${notes.length} märget`}. Seda ei saa tagasi võtta.`,
+    buttons: [
+      { text: 'Tühista', role: 'cancel' },
+      {
+        text: 'Kustuta',
+        role: 'destructive',
+        handler: async () => {
+          notes = [];
+          await save();
+          render();
+          renderFolders();
+        },
+      },
+    ],
+  });
+  await alert.present();
 });
 
-document.getElementById("search-btn")!.addEventListener('click', showSearchbar);
+document.getElementById('search-btn')!.addEventListener('click', showSearchbar);
 
 searchbar.addEventListener('ionInput', (event) => {
-  const element = event.currentTarget as HTMLIonSearchbarElement
-  searchTerm(element.value)
+  const element = event.currentTarget as HTMLIonSearchbarElement;
+  searchTerm(element.value);
 });
 
+// Rakenduse käivitamine
 load();

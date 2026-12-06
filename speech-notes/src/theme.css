@@ -60,7 +60,7 @@ ion-button {
   --border-style: solid;
   --border-color: #000000;
   --background-hover: #ffffff;
-  --color-hover: #000000; /* fixed: was #ffffff, which made hover text invisible on a white hover background */
+  --color-hover: #000000; /* must tekst valgel hover-taustal, et tekst ei kaoks */
   --background-activated: #ffffff;
   --color-activated: #000000;
 }
@@ -449,6 +449,7 @@ ion-modal#note-modal {
 
 .detail-actions {
   display: flex;
+  flex-wrap: wrap; /* kitsal ekraanil lähevad nupud järgmisele reale, mitte ekraanist välja */
   gap: 8px;
   margin-top: 24px;
 }

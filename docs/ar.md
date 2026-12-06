@@ -169,7 +169,7 @@ npx cap open android   # Android Studios: vali seade/emulaator ja Run
 ### Füüsilisel seadmel
 1. Luba telefonis arendaja valikud ja USB-silumine ning ühenda telefon USB-kaabliga.
 2. Android Studios vali oma telefon ja vajuta Run.
-3. Äpis ava **Augmented Reality → Markerless (WebXR)** ja vajuta **"Ava päris AR Chrome'is"**.
+3. Äpis ava **Liitreaalsus → Markerless (WebXR)** ja vajuta **"Ava päris AR Chrome'is"**.
 4. Chrome'is vajuta **Alusta AR-i**, luba kaamera ja liiguta telefoni aeglaselt pinna kohal, kuni ilmub roheline rõngas. Seejärel puuduta ekraani.
 5. Markeri režiimi jaoks ava äpis **Marker** ja näita kaamerale [Hiro markerit](https://raw.githubusercontent.com/AR-js-org/AR.js/master/data/images/hiro.png).
 
