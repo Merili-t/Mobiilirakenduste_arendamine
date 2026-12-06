@@ -37,7 +37,7 @@ Rühmatöö aines **IFI6224 Mobiilirakenduste arendamine** (Tallinna Ülikool, s
 | Liige | Panus |
 |---|---|
 | **Sophia Nikolajevski** | Projekti seadistus (Ionic, Capacitor, Vite), kõnetuvastus ja salvestusnupp, märkmete kaardid ja kujundus, märkme detailvaade, AR sticky notes (WebXR + marker) ja selle optimeerimine, GitHub Pages, tõlkimine (GET), README, AR ja võrgulahenduste dokumentatsioon, jooksvad veaparandused, testimine |
-| **Merili Tiik** | Kaustad ja kiipidega kaustavalik, seadete vaade, eksport/import, võrgulahenduste ja programmeerimiskeele dokumentatsioon, testimine |
+| **Merili Tiik** | Märkmete kaustad (loomine, muutmine, kustutamine, filtreerimine, kausta valik redaktoris), seadete vaade (kasutaja nimi, vaikimisi kaust, tekstisuurus), märkmete eksport ja import telefoni failisüsteemi, programmeerimiskeele ja võrgulahenduste dokumentatsioon, testimine |
 | **Sten Reins** | Märkmete ja kaustade otsing, esialgne AR-vaade (marker/markerless demo), varundus (POST), navigeerimise dokumentatsioon (`docs/navigation.md`), testimine |
 | **Ralf Soiela** | Andmete hoidmise dokumentatsioon (`docs/data_storage.md`), README tehnoloogia dokumentatsioon (TypeScript, Ionic, Capacitor), väljakutsed ja allikad, testimine pärisseadmel |
 
