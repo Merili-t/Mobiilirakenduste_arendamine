@@ -4,7 +4,9 @@ Mobiilirakendus, millega saab märkmeid teha kõne abil. Kasutaja räägib, rake
 
 Rühmatöö aines **IFI6224 Mobiilirakenduste arendamine** (Tallinna Ülikool, sügis 2026).
 
-**Tehnoloogiad:** Ionic 9 (Web Components, ilma Reactita), TypeScript, Vite, Capacitor 8 (Android, iOS)
+**Tehnoloogiad:** Ionic 9 (Web Components, ilma Reactita), TypeScript, Vite, Capacitor 8
+
+**Platvorm:** Android. Rakendus on arendatud ja testitud Androidis; iOS-i projekt on Capacitoriga loodud, kuid seda pole arendatud ega testitud (vt [Teadaolevad piirangud](#teadaolevad-piirangud)).
 
 ## Sisukord
 - [Funktsioonid](#funktsioonid)
@@ -102,7 +104,7 @@ Iga liikme panus on näha ka Giti ajaloost: `git shortlog -sn`.
     ├── vite.config.ts             # Vite seadistus
     ├── capacitor.config.ts        # Capacitori seadistus (appId, appName)
     ├── android/                   # Androidi natiivprojekt (Android Studio)
-    └── ios/                       # iOS-i natiivprojekt (Xcode)
+    └── ios/                       # iOS-i natiivprojekt (Capacitori loodud põhi, pole arendatud)
 ```
 
 ## Nõuded arenduskeskkonnale
@@ -110,7 +112,7 @@ Iga liikme panus on näha ka Giti ajaloost: `git shortlog -sn`.
 - [Node.js](https://nodejs.org/) 22 või uuem (koos npm-iga)
 - [Android Studio](https://developer.android.com/studio) koos Android SDK-ga (API 36) ja Java JDK 21-ga (tuleb Android Studioga kaasa)
 - Git
-- iOS-i jaoks: macOS ja Xcode
+- iOS-i jaoks (pole testitud): macOS ja Xcode
 
 ## Paigaldamine ja käivitamine
 
@@ -162,7 +164,9 @@ Kui emulaatorit pole veel loodud: Android Studio → **Device Manager** → **Cr
 
 Alternatiiv ilma Android Studiot avamata: `npx cap run android`.
 
-### 6. Käivitamine iOS pärisseadmes (ainult macOS)
+### 6. Käivitamine iOS pärisseadmes (ainult macOS, pole testitud)
+
+> iOS-i versiooni me ei arendanud ega testinud. Allolevad sammud on Capacitori üldised juhised. Enne iOS-is kasutamist tuleks `ios/App/App/Info.plist` faili lisada mikrofoni ja kõnetuvastuse õiguste kirjeldused (`NSMicrophoneUsageDescription`, `NSSpeechRecognitionUsageDescription`), muidu kõnetuvastus ei käivitu.
 
 1. `npm run build` ja `npx cap sync ios`, seejärel `npx cap open ios`.
 2. Ühenda iPhone Maciga.
@@ -202,6 +206,7 @@ macOS-is ja Linuxis kasuta `./gradlew assembleDebug`.
 - **Markerita AR (WebXR)** töötab ainult ARCore'i toega Androidi telefoni Chrome'is. Rakenduse sees (Capacitori WebView) ja iPhone'is WebXR AR-i tuge pole, seega näidatakse seal eelvaadet ja nupp "Ava päris AR Chrome'is" avab lehe [GitHub Pages'is](https://coolysn.github.io/Mobiilirakenduste_arendamine/webxr-ar.html).
 - **Varundus** kasutab testserverit, mis andmeid päriselt ei salvesta.
 - **Tõlkimine:** MyMemory lubab päringus umbes 500 baiti ja anonüümselt umbes 5000 tähemärki päevas.
+- **iOS:** rakendus on arendatud ja testitud ainult Androidis. Kaust `ios/` on Capacitori algseadistusel loodud põhi, mida me ei arendanud, sest iOS-i rakenduse ehitamiseks on vaja macOS-i ja Xcode'i. iPhone'i Safaris töötab markeriga AR, kuid markerita AR (WebXR) mitte.
 
 ## Täpsem dokumentatsioon
 
